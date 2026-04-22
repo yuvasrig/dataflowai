@@ -1,0 +1,67 @@
+TRUNCATE TABLE dry_run_results, agent_audit_log, workflow_runs, pipeline_job_logs, lineage_edges, schema_snapshots
+RESTART IDENTITY;
+
+INSERT INTO schema_snapshots (table_name, column_name, data_type, is_nullable, snapshot_ts, snapshot_tag) VALUES
+  ('loan_applications', 'id',              'uuid',    FALSE, '2026-04-20 00:00:00+00', 'v1'),
+  ('loan_applications', 'applicant_id',    'uuid',    FALSE, '2026-04-20 00:00:00+00', 'v1'),
+  ('loan_applications', 'credit_score',    'integer', FALSE, '2026-04-20 00:00:00+00', 'v1'),
+  ('loan_applications', 'income',          'numeric', FALSE, '2026-04-20 00:00:00+00', 'v1'),
+  ('loan_applications', 'loan_amount',     'numeric', FALSE, '2026-04-20 00:00:00+00', 'v1'),
+  ('loan_applications', 'status',          'text',    FALSE, '2026-04-20 00:00:00+00', 'v1'),
+  ('loan_applications', 'id',              'uuid',    FALSE, '2026-04-21 00:00:00+00', 'v2'),
+  ('loan_applications', 'applicant_id',    'uuid',    FALSE, '2026-04-21 00:00:00+00', 'v2'),
+  ('loan_applications', 'credit_score',    'integer', FALSE, '2026-04-21 00:00:00+00', 'v2'),
+  ('loan_applications', 'income',          'numeric', FALSE, '2026-04-21 00:00:00+00', 'v2'),
+  ('loan_applications', 'loan_amount',     'numeric', FALSE, '2026-04-21 00:00:00+00', 'v2'),
+  ('loan_applications', 'status',          'text',    FALSE, '2026-04-21 00:00:00+00', 'v2'),
+  ('loan_applications', 'debt_to_income',  'numeric', TRUE,  '2026-04-21 00:00:00+00', 'v2'),
+  ('loan_applications', 'id',              'uuid',    FALSE, '2026-04-22 00:00:00+00', 'v3'),
+  ('loan_applications', 'applicant_id',    'uuid',    FALSE, '2026-04-22 00:00:00+00', 'v3'),
+  ('loan_applications', 'credit_score',    'text',    FALSE, '2026-04-22 00:00:00+00', 'v3'),
+  ('loan_applications', 'loan_amount',     'numeric', FALSE, '2026-04-22 00:00:00+00', 'v3'),
+  ('loan_applications', 'status',          'text',    FALSE, '2026-04-22 00:00:00+00', 'v3'),
+  ('loan_applications', 'debt_to_income',  'numeric', TRUE,  '2026-04-22 00:00:00+00', 'v3'),
+  ('customer_profiles', 'id',              'uuid',    FALSE, '2026-04-20 00:00:00+00', 'v1'),
+  ('customer_profiles', 'email',           'text',    FALSE, '2026-04-20 00:00:00+00', 'v1'),
+  ('customer_profiles', 'segment',         'text',    TRUE,  '2026-04-20 00:00:00+00', 'v1'),
+  ('customer_profiles', 'created_at',      'timestamp', FALSE, '2026-04-20 00:00:00+00', 'v1'),
+  ('customer_profiles', 'risk_score',      'integer', TRUE,  '2026-04-20 00:00:00+00', 'v1'),
+  ('customer_profiles', 'id',              'uuid',    FALSE, '2026-04-21 00:00:00+00', 'v2'),
+  ('customer_profiles', 'email',           'text',    FALSE, '2026-04-21 00:00:00+00', 'v2'),
+  ('customer_profiles', 'segment',         'text',    TRUE,  '2026-04-21 00:00:00+00', 'v2'),
+  ('customer_profiles', 'created_at',      'timestamp', FALSE, '2026-04-21 00:00:00+00', 'v2'),
+  ('customer_profiles', 'risk_score',      'integer', TRUE,  '2026-04-21 00:00:00+00', 'v2'),
+  ('customer_profiles', 'id',              'uuid',    FALSE, '2026-04-22 00:00:00+00', 'v3'),
+  ('customer_profiles', 'email',           'text',    FALSE, '2026-04-22 00:00:00+00', 'v3'),
+  ('customer_profiles', 'segment',         'text',    TRUE,  '2026-04-22 00:00:00+00', 'v3'),
+  ('customer_profiles', 'created_at',      'timestamp', FALSE, '2026-04-22 00:00:00+00', 'v3'),
+  ('customer_profiles', 'risk_score',      'integer', TRUE,  '2026-04-22 00:00:00+00', 'v3');
+
+INSERT INTO lineage_edges (source_node, target_node, edge_type) VALUES
+  ('loan_applications',         'stg_loan_applications',      'table->model'),
+  ('stg_loan_applications',     'int_credit_features',        'model->model'),
+  ('stg_loan_applications',     'int_income_features',        'model->model'),
+  ('int_credit_features',       'fct_loan_decisions',         'model->model'),
+  ('int_income_features',       'fct_loan_decisions',         'model->model'),
+  ('fct_loan_decisions',        'ml_feature_store',           'model->table'),
+  ('fct_loan_decisions',        'compliance_audit_view',      'model->table');
+
+INSERT INTO pipeline_job_logs (job_name, status, error_msg, started_at, finished_at) VALUES
+  ('stg_loan_applications',  'success', NULL,
+   '2026-04-21 01:00:00+00', '2026-04-21 01:02:00+00'),
+  ('int_credit_features',    'success', NULL,
+   '2026-04-21 01:03:00+00', '2026-04-21 01:05:00+00'),
+  ('fct_loan_decisions',     'success', NULL,
+   '2026-04-21 01:06:00+00', '2026-04-21 01:09:00+00'),
+  ('stg_loan_applications',  'failed',
+   'Column income not found in source table loan_applications',
+   '2026-04-22 01:00:00+00', '2026-04-22 01:01:00+00'),
+  ('int_credit_features',    'failed',
+   'Cannot cast text to integer for column credit_score',
+   '2026-04-22 01:01:30+00', '2026-04-22 01:02:00+00'),
+  ('int_income_features',    'skipped', NULL,
+   '2026-04-22 01:02:00+00', '2026-04-22 01:02:01+00'),
+  ('fct_loan_decisions',     'failed',
+   'Upstream dependency int_credit_features did not complete successfully',
+   '2026-04-22 01:03:00+00', '2026-04-22 01:03:10+00');
+
